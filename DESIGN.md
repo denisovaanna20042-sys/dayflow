@@ -205,7 +205,7 @@ Use a consistent soft geometry: `6px` for compact task chips, `8px` for buttons,
 
 ## Components
 
-**Sign-in:** Center a white card with a fine gray border and restrained workspace shadow. Keep the heading and field labels clear, use full-width inputs and the orange primary action, and place a short note below identifying that existing test accounts are provisioned in Supabase. Show authentication and configuration errors inline without shifting the card hierarchy. On narrow screens, reduce card padding while preserving the same hierarchy.
+**Sign-in:** Center a white card with a fine gray border and restrained workspace shadow. Keep the heading and field labels clear, use full-width inputs and the orange primary action, and place a short note below identifying that existing test accounts are provisioned in Supabase. Place a small, underlined privacy policy link below the note. Show authentication and configuration errors inline without shifting the card hierarchy. On narrow screens, reduce card padding while preserving the same hierarchy.
 
 
 **Calendar header and navigation:** Show the month name and year prominently. Place “Сегодня” and previous/next month controls together. Use white or gray surfaces, fine gray borders, and orange hover/focus emphasis. The selected day has a clean orange fill and white numerals; today has a distinct orange text or outline treatment when it is not selected.
