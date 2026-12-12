@@ -200,6 +200,8 @@ h2 { margin: 7px 0 0; font: 700 24px/1.25 Manrope, sans-serif; letter-spacing: -
 .edit-task-button svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.3; }
 .delete-button { width: 26px; height: 28px; padding: 0; color: inherit; font-size: 20px; opacity: .72; }
 .delete-button:hover { background: rgba(184, 61, 50, .1); color: #B83D32; opacity: 1; }
+.save-edit-button:hover { background: rgba(255, 106, 0, .1); color: #B84D00; opacity: 1; }
+.save-edit-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
 footer { padding-top: 17px; color: #777777; text-align: center; font-size: 10px; }
 
 @media (max-width: 760px) {
