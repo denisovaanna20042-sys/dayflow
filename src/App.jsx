@@ -7,6 +7,7 @@ import { authRepository } from '@/lib/authRepository';
 import { getOAuthRedirectUrl } from '@/lib/oauthRedirect';
 import { supabaseConfigured } from '@/lib/supabaseClient';
 import { createTask, taskRepository } from '@/lib/taskRepository';
+import { formatTaskCount } from '@/lib/formatTaskCount';
 
 const pad = (value) => String(value).padStart(2, '0');
 const dateKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -302,7 +303,7 @@ function App() {
         })}</div>
       </div>
       {panelOpen && <aside className="tasks-panel">
-        <div className="tasks-heading"><div className="tasks-heading-top"><Button variant="ghost" className="close-panel-button" onClick={() => setPanelOpen(false)} aria-label="Закрыть панель задач">×</Button></div><h2>{selectedLabel}</h2><p>{dayTasks.length ? `${dayTasks.length} ${dayTasks.length === 1 ? 'задача' : dayTasks.length < 5 ? 'задачи' : 'задач'}` : 'Ваш план на этот день'}</p></div>
+        <div className="tasks-heading"><div className="tasks-heading-top"><Button variant="ghost" className="close-panel-button" onClick={() => setPanelOpen(false)} aria-label="Закрыть панель задач">×</Button></div><h2>{selectedLabel}</h2><p>{formatTaskCount(dayTasks.length)}</p></div>
         {taskError && <p className="task-error" role="alert">{taskError}</p>}
         <form className="add-form" onSubmit={addTask}><Input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Название задачи" aria-label="Название задачи" maxLength={300} disabled={tasksLoading || taskBusy} /><Button variant="primary" type="submit" disabled={!newTitle.trim() || tasksLoading || taskBusy}>Сохранить</Button></form>
         <Separator className="add-separator" />
