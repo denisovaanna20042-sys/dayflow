@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { authRepository } from '@/lib/authRepository';
+import { supabaseConfigured } from '@/lib/supabaseClient';
 import { createTask, taskRepository } from '@/lib/taskRepository';
 
 const pad = (value) => String(value).padStart(2, '0');
@@ -15,36 +16,101 @@ const parseDate = (key) => {
 
 function App() {
   const today = new Date();
-  const [auth, setAuth] = useState(() => authRepository.get());
-  const [loginEmail, setLoginEmail] = useState(auth.email);
+  const [auth, setAuth] = useState({ loading: true, user: null });
+  const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [selectedDate, setSelectedDate] = useState(dateKey(today));
   const [visibleMonth, setVisibleMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
-  const [tasks, setTasks] = useState(() => auth.isAuthenticated ? taskRepository.getAll(auth.email) : []);
+  const [taskState, setTaskState] = useState({ ownerId: null, tasks: [] });
+  const [tasksLoading, setTasksLoading] = useState(false);
+  const [taskBusy, setTaskBusy] = useState(false);
+  const [taskError, setTaskError] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [panelOpen, setPanelOpen] = useState(false);
 
-  useEffect(() => {
-    if (auth.isAuthenticated) taskRepository.saveAll(tasks, auth.email);
-  }, [tasks, auth.email, auth.isAuthenticated]);
+  const tasks = auth.user && taskState.ownerId === auth.user.id ? taskState.tasks : [];
 
-  const signIn = (event) => {
+  useEffect(() => {
+    if (!supabaseConfigured) {
+      setAuth({ loading: false, user: null });
+      return undefined;
+    }
+    try {
+      return authRepository.subscribe((user) => setAuth({ loading: false, user }));
+    } catch {
+      setAuth({ loading: false, user: null });
+      setAuthError('Не удалось восстановить сессию. Обновите страницу и попробуйте снова.');
+      return undefined;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (auth.loading) return undefined;
+    if (!auth.user) {
+      setTaskState({ ownerId: null, tasks: [] });
+      setTasksLoading(false);
+      setTaskError('');
+      return undefined;
+    }
+    let active = true;
+    setTasksLoading(true);
+    setTaskError('');
+    taskRepository.getAll(auth.user.id)
+      .then((loadedTasks) => {
+        if (active) setTaskState({ ownerId: auth.user.id, tasks: loadedTasks });
+      })
+      .catch(() => {
+        if (active) setTaskError('Не удалось загрузить задачи. Проверьте подключение и повторите попытку.');
+      })
+      .finally(() => {
+        if (active) setTasksLoading(false);
+      });
+    return () => { active = false; };
+  }, [auth.loading, auth.user?.id]);
+
+  const signIn = async (event) => {
     event.preventDefault();
     const email = loginEmail.trim();
-    if (!email || !loginPassword) return;
-    setTasks(taskRepository.getAll(email));
-    const nextAuth = { email, isAuthenticated: true };
-    authRepository.save(nextAuth);
-    setAuth(nextAuth);
-    setLoginPassword('');
+    if (!email || !loginPassword || authBusy) return;
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      await authRepository.signIn(email, loginPassword);
+      setLoginPassword('');
+    } catch {
+      setAuthError('Не удалось войти. Проверьте адрес и пароль и попробуйте ещё раз.');
+    } finally {
+      setAuthBusy(false);
+    }
   };
-  const signOut = () => {
-    const nextAuth = { email: auth.email, isAuthenticated: false };
-    authRepository.save(nextAuth);
-    setAuth(nextAuth);
-    setLoginEmail(auth.email);
+  const signOut = async () => {
+    setAuthError('');
+    try {
+      await authRepository.signOut();
+      setLoginPassword('');
+    } catch {
+      setAuthError('Не удалось завершить сеанс. Проверьте подключение и повторите попытку.');
+    }
+  };
+
+  const saveTaskChange = async (operation, nextTasks) => {
+    if (!auth.user || taskBusy || tasksLoading) return false;
+    setTaskBusy(true);
+    setTaskError('');
+    try {
+      await operation();
+      setTaskState({ ownerId: auth.user.id, tasks: nextTasks });
+      return true;
+    } catch {
+      setTaskError('Не удалось сохранить изменения. Ваш ввод сохранён на экране — попробуйте ещё раз.');
+      return false;
+    } finally {
+      setTaskBusy(false);
+    }
   };
 
   const moveMonth = (amount) => {
@@ -57,25 +123,55 @@ function App() {
     setVisibleMonth(new Date(now.getFullYear(), now.getMonth(), 1));
     setSelectedDate(dateKey(now));
   };
-  const addTask = (event) => {
+  const addTask = async (event) => {
     event.preventDefault();
     const task = createTask(newTitle, selectedDate);
     if (!task) return;
-    setTasks((current) => [...current, task]);
-    setNewTitle('');
+    const saved = await saveTaskChange(
+      () => taskRepository.insert(task, auth.user.id),
+      [...tasks, task],
+    );
+    if (saved) setNewTitle('');
   };
-  const saveEdit = (id) => {
+  const saveEdit = async (id) => {
     const title = editingTitle.trim();
     if (!title) return;
-    setTasks((current) => current.map((task) => task.id === id ? { ...task, title } : task));
-    setEditingId(null);
+    const updatedTask = tasks.find((task) => task.id === id);
+    if (!updatedTask) return;
+    const nextTask = { ...updatedTask, title };
+    const saved = await saveTaskChange(
+      () => taskRepository.update(nextTask, auth.user.id),
+      tasks.map((task) => task.id === id ? nextTask : task),
+    );
+    if (saved) setEditingId(null);
   };
   const openDay = (date) => {
     setSelectedDate(date);
     setPanelOpen(true);
   };
-  const toggleImportant = (id) => {
-    setTasks((current) => current.map((task) => task.id === id ? { ...task, isImportant: !task.isImportant } : task));
+  const toggleImportant = async (id) => {
+    const currentTask = tasks.find((task) => task.id === id);
+    if (!currentTask) return;
+    const nextTask = { ...currentTask, isImportant: !currentTask.isImportant };
+    await saveTaskChange(
+      () => taskRepository.update(nextTask, auth.user.id),
+      tasks.map((task) => task.id === id ? nextTask : task),
+    );
+  };
+  const toggleCompleted = async (id) => {
+    const currentTask = tasks.find((task) => task.id === id);
+    if (!currentTask) return;
+    const nextTask = { ...currentTask, completed: !currentTask.completed };
+    await saveTaskChange(
+      () => taskRepository.update(nextTask, auth.user.id),
+      tasks.map((task) => task.id === id ? nextTask : task),
+    );
+  };
+  const deleteTask = async (id) => {
+    await saveTaskChange(
+      () => taskRepository.remove(id, auth.user.id),
+      tasks.filter((task) => task.id !== id),
+    );
   };
 
   const firstDay = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
@@ -93,25 +189,31 @@ function App() {
     tasksByDate.set(task.date, dateTasks);
   });
 
-  if (!auth.isAuthenticated) return <main className="app-shell auth-shell">
+  if (auth.loading) return <main className="app-shell auth-shell">
+    <header className="topbar"><div className="brand-mark" aria-hidden="true">D</div><div><h1>DAYFLOW</h1><p>Планируй свой день</p></div></header>
+    <section className="auth-card" aria-live="polite"><p>Проверяем сеанс…</p></section>
+  </main>;
+
+  if (!auth.user) return <main className="app-shell auth-shell">
     <header className="topbar"><div className="brand-mark" aria-hidden="true">D</div><div><h1>DAYFLOW</h1><p>Планируй свой день</p></div></header>
     <section className="auth-card" aria-labelledby="auth-title">
       <span className="eyebrow">ЛИЧНЫЙ ПЛАНИРОВЩИК</span>
       <h2 id="auth-title">Вход в DAYFLOW</h2>
-      <p className="auth-description">Введите данные, чтобы открыть календарь.</p>
-      <form className="auth-form" onSubmit={signIn}>
+      <p className="auth-description">Войдите с учётной записью DAYFLOW.</p>
+      {supabaseConfigured ? <form className="auth-form" onSubmit={signIn}>
         <label htmlFor="login-email">Электронная почта</label>
-        <Input id="login-email" type="email" autoComplete="email" required value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} placeholder="name@example.com" />
+        <Input id="login-email" type="email" autoComplete="username" required value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} placeholder="name@example.com" disabled={authBusy} />
         <label htmlFor="login-password">Пароль</label>
-        <Input id="login-password" type="password" autoComplete="current-password" required value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} placeholder="Введите пароль" />
-        <Button variant="primary" type="submit">Войти</Button>
-      </form>
-      <p className="auth-note">Учебный прототип: подойдут любые непустые данные. Пароль не сохраняется.</p>
+        <Input id="login-password" type="password" autoComplete="current-password" required value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} placeholder="Введите пароль" disabled={authBusy} />
+        <Button variant="primary" type="submit" disabled={authBusy}>{authBusy ? 'Входим…' : 'Войти'}</Button>
+      </form> : <p className="auth-error" role="alert">Вход пока не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в настройки окружения приложения.</p>}
+      {authError && <p className="auth-error" role="alert">{authError}</p>}
+      <p className="auth-note">Для проверки входа используйте тестовые аккаунты, созданные в Supabase.</p>
     </section>
   </main>;
 
   return <main className="app-shell">
-    <header className="topbar"><div className="brand-mark" aria-hidden="true">D</div><div className="brand-copy"><h1>DAYFLOW</h1><p>Планируй свой день</p></div><div className="account-actions"><span>{auth.email}</span><Button variant="secondary" onClick={signOut}>Выйти</Button></div></header>
+    <header className="topbar"><div className="brand-mark" aria-hidden="true">D</div><div className="brand-copy"><h1>DAYFLOW</h1><p>Планируй свой день</p></div><div className="account-actions"><span>{auth.user.email}</span><Button variant="secondary" onClick={signOut}>Выйти</Button></div></header>
     <section className={`workspace${panelOpen ? ' panel-open' : ' calendar-expanded'}`} aria-label="Календарь и задачи">
       <div className="calendar-panel">
         <div className="calendar-heading">
@@ -136,18 +238,19 @@ function App() {
       </div>
       {panelOpen && <aside className="tasks-panel">
         <div className="tasks-heading"><div className="tasks-heading-top"><Button variant="ghost" className="close-panel-button" onClick={() => setPanelOpen(false)} aria-label="Закрыть панель задач">×</Button></div><h2>{selectedLabel}</h2><p>{dayTasks.length ? `${dayTasks.length} ${dayTasks.length === 1 ? 'задача' : dayTasks.length < 5 ? 'задачи' : 'задач'}` : 'Ваш план на этот день'}</p></div>
-        <form className="add-form" onSubmit={addTask}><Input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Добавить задачу…" aria-label="Название новой задачи" /><Button variant="primary" type="submit" disabled={!newTitle.trim()}>Добавить</Button></form>
+        {taskError && <p className="task-error" role="alert">{taskError}</p>}
+        <form className="add-form" onSubmit={addTask}><Input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Добавить задачу…" aria-label="Название новой задачи" maxLength={300} disabled={tasksLoading || taskBusy} /><Button variant="primary" type="submit" disabled={!newTitle.trim() || tasksLoading || taskBusy}>Добавить</Button></form>
         <Separator className="add-separator" />
-        {dayTasks.length === 0 ? <div className="empty-state"><span className="empty-icon">✦</span><strong>Пока нет задач</strong><p>Добавьте задачу, чтобы спланировать этот день.</p></div> : <ul className="task-list">{dayTasks.map((task) => <li className={`task-item${task.completed ? ' completed' : ''}${task.isImportant ? ' important' : ''}`} key={task.id}>
-          <Checkbox className="complete-toggle" checked={task.completed} onChange={() => setTasks((current) => current.map((item) => item.id === task.id ? { ...item, completed: !item.completed } : item))} aria-label={task.completed ? 'Отметить невыполненной' : 'Отметить выполненной'} />
-          <button className="importance-toggle" onClick={() => toggleImportant(task.id)} aria-label={task.isImportant ? 'Снять отметку важности' : 'Отметить важной'} aria-pressed={Boolean(task.isImportant)} title={task.isImportant ? 'Снять отметку важности' : 'Отметить важной'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.5 2 4.1 4.5.7-3.25 3.2.77 4.5L8 11.9l-4.02 2.1.77-4.5L1.5 6.3 6 5.6 8 1.5Z" fill={task.isImportant ? 'currentColor' : 'none'}/></svg></button>
-          {editingId === task.id ? <Input className="edit-input" autoFocus value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); saveEdit(task.id); } if (event.key === 'Escape') { setEditingId(null); setEditingTitle(task.title); } }} onBlur={() => { setEditingTitle(task.title); setEditingId(null); }} aria-label="Редактировать задачу" /> : <span className="task-title">{task.title}</span>}
-          {editingId !== task.id && <Button variant="ghost" className="edit-task-button" onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }} aria-label={`Редактировать задачу: ${task.title}`}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m11.7 2.3 2 2a.9.9 0 0 1 0 1.3L6 13.3l-3.5.8.8-3.5 7.7-8.3a.5.5 0 0 1 .7 0Z"/><path d="m9.8 4.2 2 2"/></svg><span>Редактировать</span></Button>}
-          <Button variant="ghost" className="delete-button" onClick={() => setTasks((current) => current.filter((item) => item.id !== task.id))} aria-label={`Удалить задачу: ${task.title}`}>×</Button>
+        {tasksLoading ? <div className="empty-state" role="status">Загружаем ваши задачи…</div> : dayTasks.length === 0 ? <div className="empty-state"><span className="empty-icon">✦</span><strong>Пока нет задач</strong><p>Добавьте задачу, чтобы спланировать этот день.</p></div> : <ul className="task-list">{dayTasks.map((task) => <li className={`task-item${task.completed ? ' completed' : ''}${task.isImportant ? ' important' : ''}`} key={task.id}>
+          <Checkbox className="complete-toggle" checked={task.completed} onChange={() => toggleCompleted(task.id)} disabled={taskBusy} aria-label={task.completed ? 'Отметить невыполненной' : 'Отметить выполненной'} />
+          <button className="importance-toggle" onClick={() => toggleImportant(task.id)} disabled={taskBusy} aria-label={task.isImportant ? 'Снять отметку важности' : 'Отметить важной'} aria-pressed={Boolean(task.isImportant)} title={task.isImportant ? 'Снять отметку важности' : 'Отметить важной'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.5 2 4.1 4.5.7-3.25 3.2.77 4.5L8 11.9l-4.02 2.1.77-4.5L1.5 6.3 6 5.6 8 1.5Z" fill={task.isImportant ? 'currentColor' : 'none'}/></svg></button>
+          {editingId === task.id ? <Input className="edit-input" autoFocus value={editingTitle} maxLength={300} disabled={taskBusy} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); saveEdit(task.id); } if (event.key === 'Escape') { setEditingId(null); setEditingTitle(task.title); } }} onBlur={() => { if (!taskBusy) { setEditingTitle(task.title); setEditingId(null); } }} aria-label="Редактировать задачу" /> : <span className="task-title">{task.title}</span>}
+          {editingId !== task.id && <Button variant="ghost" className="edit-task-button" disabled={taskBusy} onClick={() => { setEditingId(task.id); setEditingTitle(task.title); }} aria-label={`Редактировать задачу: ${task.title}`}><svg viewBox="0 0 16 16"><path d="m11.7 2.3 2 2a.9.9 0 0 1 0 1.3L6 13.3l-3.5.8.8-3.5 7.7-8.3a.5.5 0 0 1 .7 0Z"/><path d="m9.8 4.2 2 2"/></svg><span>Редактировать</span></Button>}
+          <Button variant="ghost" className="delete-button" disabled={taskBusy} onClick={() => deleteTask(task.id)} aria-label={`Удалить задачу: ${task.title}`}>×</Button>
         </li>)}</ul>}
       </aside>}
     </section>
-    <footer>Ваши задачи сохраняются в этом браузере</footer>
+    <footer>Ваши задачи сохраняются в вашем аккаунте</footer>
   </main>;
 }
 
