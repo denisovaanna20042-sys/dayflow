@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { authRepository } from '@/lib/authRepository';
+import { getOAuthRedirectUrl } from '@/lib/oauthRedirect';
 import { supabaseConfigured } from '@/lib/supabaseClient';
 import { createTask, taskRepository } from '@/lib/taskRepository';
 
@@ -92,7 +93,7 @@ function App() {
     setAuthBusy(true);
     setAuthError('');
     try {
-      await authRepository.signInWithGoogle(`${window.location.origin}${import.meta.env.BASE_URL}`);
+      await authRepository.signInWithGoogle(getOAuthRedirectUrl(import.meta.env.BASE_URL, window.location.href));
     } catch {
       setAuthError('Не удалось начать вход через Google. Проверьте настройки OAuth и попробуйте ещё раз.');
       setAuthBusy(false);
