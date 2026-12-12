@@ -3,6 +3,7 @@ dist/
 outputs/
 work/
 .DS_Store
+AGENTS.md
 .env
 .env.*
 !.env.example
