@@ -32,3 +32,5 @@ GitHub Actions выполняет эти проверки и публикует 
 Перед запуском создайте таблицу и политики из `supabase/migrations/202612120001_tasks_auth_rls.sql`, включите Email provider, настройте URL возврата и подключите Google OAuth. Полная инструкция — [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md).
 
 Старые задачи в `localStorage` остаются на устройстве и не переносятся автоматически, поскольку их владельца нельзя подтвердить. Не помещайте секретный или `service_role` ключ в клиентский код, `.env.local`, GitHub Actions Variables или публичную сборку. Publishable key — публичный клиентский ключ, защищённый сочетанием настоящего JWT пользователя и RLS.
+
+Политика конфиденциальности: [страница политики](https://denisovaanna20042-sys.github.io/dayflow/privacy.html).

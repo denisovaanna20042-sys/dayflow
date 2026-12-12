@@ -223,6 +223,7 @@ function App() {
       </form> : <p className="auth-error" role="alert">Вход пока не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в настройки окружения приложения.</p>}
       {authError && <p className="auth-error" role="alert">{authError}</p>}
       <p className="auth-note">Email-аккаунты для проверки создаются в Supabase. Google-аккаунт регистрируется при первом входе.</p>
+      <p className="privacy-link-wrap"><a className="privacy-link" href={`${import.meta.env.BASE_URL}privacy.html`}>Политика конфиденциальности</a></p>
     </section>
   </main>;
 
