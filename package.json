@@ -11,6 +11,7 @@
     "test:smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "latest",
     "react": "latest",

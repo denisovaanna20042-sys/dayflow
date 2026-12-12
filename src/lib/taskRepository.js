@@ -1,5 +1,4 @@
-const STORAGE_KEY = 'dayflow.tasks';
-const accountStorageKey = (email) => `${STORAGE_KEY}.${encodeURIComponent(email.trim().toLowerCase())}`;
+import { supabaseClient } from './supabaseClient.js';
 
 export function createTask(title, date) {
   const normalizedTitle = title.trim();
@@ -7,32 +6,76 @@ export function createTask(title, date) {
   return { id: crypto.randomUUID(), title: normalizedTitle, date, completed: false, isImportant: false };
 }
 
-export const taskRepository = {
-  getAll(email) {
-    if (!email) return [];
-    try {
-      const scopedKey = accountStorageKey(email);
-      let raw = localStorage.getItem(scopedKey);
-      if (raw === null) {
-        // Assign legacy, unscoped tasks to the first account that signs in.
-        const legacy = localStorage.getItem(STORAGE_KEY);
-        if (legacy !== null) {
-          localStorage.setItem(scopedKey, legacy);
-          localStorage.removeItem(STORAGE_KEY);
-          raw = legacy;
-        }
-      }
-      const stored = JSON.parse(raw || '[]');
-      return Array.isArray(stored)
-        ? stored.map((task) => ({ ...task, isImportant: task.isImportant === true }))
-        : [];
-    } catch {
-      return [];
-    }
-  },
+export function createTaskRepository(client) {
+  const table = () => {
+    if (!client) throw new Error('Supabase is not configured.');
+    return client.from('tasks');
+  };
+  const requireOwner = (ownerId) => {
+    if (!ownerId) throw new Error('A signed-in account is required.');
+  };
+  const throwIfError = (error) => {
+    if (error) throw error;
+  };
+  const toRow = (task, ownerId) => ({
+    id: task.id,
+    user_id: ownerId,
+    title: task.title,
+    date: task.date,
+    completed: task.completed,
+    is_important: task.isImportant === true,
+  });
+  const fromRow = (row) => ({
+    id: row.id,
+    title: row.title,
+    date: row.date,
+    completed: row.completed === true,
+    isImportant: row.is_important === true,
+  });
 
-  saveAll(tasks, email) {
-    if (!email) return;
-    localStorage.setItem(accountStorageKey(email), JSON.stringify(tasks));
-  },
-};
+  return {
+    async getAll(ownerId) {
+      requireOwner(ownerId);
+      const { data, error } = await table()
+        .select('id, user_id, title, date, completed, is_important, created_at')
+        .eq('user_id', ownerId)
+        .order('date', { ascending: true })
+        .order('created_at', { ascending: true });
+      throwIfError(error);
+      return (data || []).map(fromRow);
+    },
+
+    async insert(task, ownerId) {
+      requireOwner(ownerId);
+      const { error } = await table().insert(toRow(task, ownerId));
+      throwIfError(error);
+    },
+
+    async update(task, ownerId) {
+      requireOwner(ownerId);
+      const { id, ...values } = toRow(task, ownerId);
+      const { data, error } = await table()
+        .update(values)
+        .eq('id', id)
+        .eq('user_id', ownerId)
+        .select('id')
+        .maybeSingle();
+      throwIfError(error);
+      if (!data) throw new Error('Task was not found for this account.');
+    },
+
+    async remove(id, ownerId) {
+      requireOwner(ownerId);
+      const { data, error } = await table()
+        .delete()
+        .eq('id', id)
+        .eq('user_id', ownerId)
+        .select('id')
+        .maybeSingle();
+      throwIfError(error);
+      if (!data) throw new Error('Task was not found for this account.');
+    },
+  };
+}
+
+export const taskRepository = createTaskRepository(supabaseClient);

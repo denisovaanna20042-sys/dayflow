@@ -112,6 +112,8 @@ button { cursor: pointer; }
 .auth-form .ui-input { height: 42px; padding: 0 12px; }
 .auth-form .ui-button-primary { margin-top: 12px; }
 .auth-note { margin: 18px 0 0; color: #777777; font-size: 11px; line-height: 1.5; }
+.auth-error, .task-error { padding: 10px 12px; border: 1px solid #E8B8B3; border-radius: 8px; background: #FFF5F4; color: #8F2D25; font-size: 12px; line-height: 1.45; }
+.task-error { margin: 0 0 12px; }
 .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #FF6A00; color: white; font: 800 22px Manrope, sans-serif; }
 .topbar h1 { margin: 0; font: 800 15px Manrope, sans-serif; letter-spacing: .12em; }
 .topbar p { margin: 2px 0 0; color: #777777; font-size: 12px; }

@@ -173,7 +173,7 @@ components:
 
 DAYFLOW is a personal planner for students balancing study, work, and life. Its month calendar remains the main view; the selected day's task panel opens only when requested. The visual character is calm, warm in tone, and uncluttered, with a clean neutral-gray foundation and a clear orange system for unfinished tasks and primary actions. Use compact task rows so the month remains easy to scan. Preserve the product's existing calendar-first composition and functionality.
 
-The design guidance applies to the existing React and Vite single-page application. The first screen is a compact mock sign-in card; after sign-in the calendar remains the primary view. The form uses the same neutral surfaces, orange primary action, and visible focus treatment as the planner.
+The design guidance applies to the existing React and Vite single-page application. The first screen is a compact email-and-password sign-in card backed by Supabase Auth; after sign-in the calendar remains the primary view. The form uses the same neutral surfaces, orange primary action, and visible focus treatment as the planner. It displays a clear loading state while checking the session and an inline error if sign-in fails or Supabase is not configured.
 
 ## Colors
 
@@ -205,7 +205,7 @@ Use a consistent soft geometry: `6px` for compact task chips, `8px` for buttons,
 
 ## Components
 
-**Mock sign-in:** Center a white card with a fine gray border and restrained workspace shadow. Keep the heading and field labels clear, use full-width inputs and the orange primary action, and place a short note below explaining the educational mock behavior. On narrow screens, reduce card padding while preserving the same hierarchy.
+**Sign-in:** Center a white card with a fine gray border and restrained workspace shadow. Keep the heading and field labels clear, use full-width inputs and the orange primary action, and place a short note below identifying that existing test accounts are provisioned in Supabase. Show authentication and configuration errors inline without shifting the card hierarchy. On narrow screens, reduce card padding while preserving the same hierarchy.
 
 
 **Calendar header and navigation:** Show the month name and year prominently. Place “Сегодня” and previous/next month controls together. Use white or gray surfaces, fine gray borders, and orange hover/focus emphasis. The selected day has a clean orange fill and white numerals; today has a distinct orange text or outline treatment when it is not selected.
@@ -234,6 +234,6 @@ Use a consistent soft geometry: `6px` for compact task chips, `8px` for buttons,
 - Do cap calendar tasks at three per date and show the exact overflow count.
 - Do preserve fixed, equal-height week rows and the right-side desktop / below-calendar mobile panel layout.
 - Don't introduce dark themes, timelines, categories, voice input, filters, tabs, or other features from the references.
-- Don't change the existing task model, localStorage behavior, or interaction rules as part of applying this visual system.
+- Don't change the existing task interaction rules as part of applying this visual system. Auth sessions and tasks are handled by Supabase; do not describe email-based localStorage separation as authentication.
 - Don't use important styling to imply that a task is incomplete after it has been completed.
 - Don't rely on color alone for completion; keep the strike-through and completion checkbox.

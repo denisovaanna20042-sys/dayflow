@@ -1,18 +1,31 @@
-const STORAGE_KEY = 'dayflow.auth';
+import { supabaseClient } from './supabaseClient.js';
 
-export const authRepository = {
-  get() {
-    try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      return stored && typeof stored.email === 'string'
-        ? { email: stored.email, isAuthenticated: stored.isAuthenticated === true }
-        : { email: '', isAuthenticated: false };
-    } catch {
-      return { email: '', isAuthenticated: false };
-    }
-  },
+export function createAuthRepository(client) {
+  const requireAuthClient = () => {
+    if (!client) throw new Error('Supabase is not configured.');
+    return client;
+  };
 
-  save(auth) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(auth));
-  },
-};
+  return {
+    subscribe(onUserChange) {
+      const authClient = requireAuthClient();
+      const { data: { subscription } } = authClient.auth.onAuthStateChange((_event, session) => {
+        onUserChange(session?.user ?? null);
+      });
+      return () => subscription.unsubscribe();
+    },
+
+    async signIn(email, password) {
+      const { data, error } = await requireAuthClient().auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      return data.user;
+    },
+
+    async signOut() {
+      const { error } = await requireAuthClient().auth.signOut();
+      if (error) throw error;
+    },
+  };
+}
+
+export const authRepository = createAuthRepository(supabaseClient);
