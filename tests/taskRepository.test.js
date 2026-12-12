@@ -1,44 +1,58 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTask, taskRepository } from '../src/lib/taskRepository.js';
+import { createTask, createTaskRepository } from '../src/lib/taskRepository.js';
 
-function useMemoryStorage(initial = {}) {
-  const values = new Map(Object.entries(initial));
-  globalThis.localStorage = {
-    getItem: (key) => values.has(key) ? values.get(key) : null,
-    setItem: (key, value) => values.set(key, String(value)),
-    removeItem: (key) => values.delete(key),
+function fakeClient(result = { data: null, error: null }) {
+  const calls = [];
+  const query = {
+    select(...args) { calls.push(['select', ...args]); return this; },
+    insert(...args) { calls.push(['insert', ...args]); return this; },
+    update(...args) { calls.push(['update', ...args]); return this; },
+    delete(...args) { calls.push(['delete', ...args]); return this; },
+    eq(...args) { calls.push(['eq', ...args]); return this; },
+    order(...args) { calls.push(['order', ...args]); return this; },
+    maybeSingle() { calls.push(['maybeSingle']); return Promise.resolve(result); },
+    then(resolve, reject) { return Promise.resolve(result).then(resolve, reject); },
   };
-  return values;
+  return { calls, client: { from: (table) => { calls.push(['from', table]); return query; } } };
 }
 
-test('creates and persists a task for the signed-in account', () => {
-  useMemoryStorage();
+test('creates a normalized task with default statuses', () => {
   const task = createTask('  Подготовить проект  ', '2026-12-12');
+  assert.match(task.id, /^[0-9a-f-]{36}$/i);
   assert.equal(task.title, 'Подготовить проект');
   assert.equal(task.completed, false);
   assert.equal(task.isImportant, false);
-  taskRepository.saveAll([task], 'anna@example.test');
-  assert.deepEqual(taskRepository.getAll('anna@example.test'), [task]);
 });
 
-test('does not create a task from an empty title or missing date', () => {
-  useMemoryStorage();
+test('rejects an empty title or missing date', () => {
   assert.equal(createTask('   ', '2026-12-12'), null);
   assert.equal(createTask('Задача', ''), null);
 });
 
-test('isolates accounts and assigns legacy tasks only to the first account', () => {
-  const legacyTask = { id: 'legacy-1', title: 'Старая запись', date: '2026-12-12', completed: false };
-  const values = useMemoryStorage({ 'dayflow.tasks': JSON.stringify([legacyTask]) });
-  assert.equal(taskRepository.getAll('first@example.test')[0].title, 'Старая запись');
-  assert.deepEqual(taskRepository.getAll('second@example.test'), []);
-  assert.equal(values.has('dayflow.tasks'), false);
-  taskRepository.saveAll([{ ...legacyTask, title: 'Личная запись' }], 'first@example.test');
-  assert.deepEqual(taskRepository.getAll('second@example.test'), []);
+test('loads only rows for the authenticated UID and maps database fields', async () => {
+  const row = { id: 'task-1', user_id: 'auth-user-a', title: 'Личная задача', date: '2026-12-12', completed: false, is_important: true };
+  const { client, calls } = fakeClient({ data: [row], error: null });
+  const repository = createTaskRepository(client);
+
+  assert.deepEqual(await repository.getAll('auth-user-a'), [{ id: 'task-1', title: 'Личная задача', date: '2026-12-12', completed: false, isImportant: true }]);
+  assert.ok(calls.some(([method, field, value]) => method === 'eq' && field === 'user_id' && value === 'auth-user-a'));
 });
 
-test('handles malformed saved JSON as an empty list', () => {
-  useMemoryStorage({ 'dayflow.tasks.broken%40example.test': '{not json' });
-  assert.deepEqual(taskRepository.getAll('broken@example.test'), []);
+test('refuses database access without an authenticated UID', async () => {
+  const { client, calls } = fakeClient();
+  const repository = createTaskRepository(client);
+  await assert.rejects(repository.getAll(''), /signed-in account/);
+  assert.deepEqual(calls, []);
+});
+
+test('assigns new rows to the authenticated UID, never an email supplied by the form', async () => {
+  const { client, calls } = fakeClient();
+  const repository = createTaskRepository(client);
+  const task = { id: 'task-1', title: 'Тестовая задача', date: '2026-12-12', completed: false, isImportant: false };
+
+  await repository.insert(task, 'auth-user-a');
+  assert.deepEqual(calls.find(([method]) => method === 'insert'), ['insert', {
+    id: 'task-1', user_id: 'auth-user-a', title: 'Тестовая задача', date: '2026-12-12', completed: false, is_important: false,
+  }]);
 });
