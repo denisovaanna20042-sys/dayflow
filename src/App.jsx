@@ -238,7 +238,7 @@ function App() {
         <Input id="login-email" type="email" autoComplete="email" required value={loginEmail} onChange={(event) => { setLoginEmail(event.target.value); setAuthError(''); setAuthNotice(''); }} placeholder="name@example.com" disabled={authBusy} />
         <label htmlFor="login-password">Пароль</label>
         <Input id="login-password" type="password" autoComplete={authMode === 'signUp' ? 'new-password' : 'current-password'} required value={loginPassword} onChange={(event) => { setLoginPassword(event.target.value); setAuthError(''); setAuthNotice(''); }} placeholder={authMode === 'signUp' ? 'Придумайте пароль' : 'Введите пароль'} disabled={authBusy} />
-        {authError && <p className="auth-feedback auth-feedback-error" role="alert"><span className="auth-feedback-icon" aria-hidden="true">!</span>{authError}</p>}
+        {authError && <p className="auth-feedback auth-feedback-error" role="alert">{authError}</p>}
         <Button variant="primary" type="submit" disabled={authBusy}>{authBusy ? (authMode === 'signUp' ? 'Создаём аккаунт…' : 'Входим…') : (authMode === 'signUp' ? 'Зарегистрироваться' : 'Войти')}</Button>
       </form> : <p className="auth-error" role="alert">Вход пока не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в настройки окружения приложения.</p>}
       {authNotice && <p className="auth-feedback auth-feedback-success" role="status">{authNotice}</p>}
