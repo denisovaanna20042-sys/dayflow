@@ -23,6 +23,7 @@ function App() {
   const [authMode, setAuthMode] = useState('signIn');
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [authErrorField, setAuthErrorField] = useState('');
   const [authNotice, setAuthNotice] = useState('');
   const [selectedDate, setSelectedDate] = useState(dateKey(today));
   const [visibleMonth, setVisibleMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -36,6 +37,10 @@ function App() {
   const [panelOpen, setPanelOpen] = useState(false);
 
   const tasks = auth.user && taskState.ownerId === auth.user.id ? taskState.tasks : [];
+  const showAuthError = (message, field) => {
+    setAuthError(message);
+    setAuthErrorField(field);
+  };
 
   useEffect(() => {
     if (!supabaseConfigured) {
@@ -46,7 +51,7 @@ function App() {
       return authRepository.subscribe((user) => setAuth({ loading: false, user }));
     } catch {
       setAuth({ loading: false, user: null });
-      setAuthError('Не удалось восстановить сессию. Обновите страницу и попробуйте снова.');
+      showAuthError('Не удалось восстановить сессию. Обновите страницу и попробуйте снова.', 'email');
       return undefined;
     }
   }, []);
@@ -77,10 +82,25 @@ function App() {
 
   const authenticate = async (event) => {
     event.preventDefault();
+    if (authBusy) return;
+    const emailInput = event.currentTarget.elements.namedItem('email');
+    const passwordInput = event.currentTarget.elements.namedItem('password');
+    if (emailInput.validity.valueMissing) {
+      showAuthError('Введите адрес почты.', 'email');
+      return;
+    }
+    if (emailInput.validity.typeMismatch) {
+      showAuthError('Проверьте данные почтового адреса.', 'email');
+      return;
+    }
+    if (passwordInput.validity.valueMissing) {
+      showAuthError('Введите пароль.', 'password');
+      return;
+    }
     const email = loginEmail.trim();
-    if (!email || !loginPassword || authBusy) return;
     setAuthBusy(true);
     setAuthError('');
+    setAuthErrorField('');
     setAuthNotice('');
     try {
       if (authMode === 'signUp') {
@@ -92,17 +112,17 @@ function App() {
       setLoginPassword('');
     } catch (error) {
       if (authMode === 'signUp' && error?.code === 'email_address_not_authorized') {
-        setAuthError('Письмо не отправлено: владельцу приложения нужно настроить почтовую отправку в Supabase.');
+        showAuthError('Письмо не отправлено: владельцу приложения нужно настроить почтовую отправку в Supabase.', 'email');
       } else if (authMode === 'signUp' && error?.code === 'over_email_send_rate_limit') {
-        setAuthError('Слишком много запросов на регистрацию. Попробуйте снова позже.');
+        showAuthError('Слишком много запросов на регистрацию. Попробуйте снова позже.', 'email');
       } else if (authMode === 'signUp' && error?.code === 'weak_password') {
-        setAuthError('Придумайте более надёжный пароль и попробуйте снова.');
+        showAuthError('Придумайте более надёжный пароль и попробуйте снова.', 'password');
       } else if (authMode === 'signIn' && error?.code === 'email_not_confirmed') {
-        setAuthError('Подтвердите адрес по ссылке из письма, затем войдите.');
+        showAuthError('Подтвердите адрес по ссылке из письма, затем войдите.', 'email');
       } else if (authMode === 'signIn') {
-        setAuthError('Неверная почта или пароль. Пожалуйста, попробуйте снова.');
+        showAuthError('Неверная почта или пароль. Пожалуйста, попробуйте снова.', 'password');
       } else {
-        setAuthError('Не удалось создать аккаунт. Проверьте данные; если аккаунт уже есть, выберите «Войти».');
+        showAuthError('Не удалось создать аккаунт. Проверьте данные; если аккаунт уже есть, выберите «Войти».', 'email');
       }
     } finally {
       setAuthBusy(false);
@@ -112,11 +132,12 @@ function App() {
     if (authBusy) return;
     setAuthBusy(true);
     setAuthError('');
+    setAuthErrorField('');
     setAuthNotice('');
     try {
       await authRepository.signInWithGoogle(getOAuthRedirectUrl(import.meta.env.BASE_URL, window.location.href));
     } catch {
-      setAuthError('Не удалось начать вход через Google. Проверьте настройки OAuth и попробуйте ещё раз.');
+      showAuthError('Не удалось начать вход через Google. Проверьте настройки OAuth и попробуйте ещё раз.', 'google');
       setAuthBusy(false);
     }
   };
@@ -233,21 +254,23 @@ function App() {
       <span className="eyebrow">ЛИЧНЫЙ ПЛАНИРОВЩИК</span>
       <h2 id="auth-title">{authMode === 'signUp' ? 'Создать аккаунт' : 'Вход в DAYFLOW'}</h2>
       <p className="auth-description">{authMode === 'signUp' ? 'Зарегистрируйтесь по email и паролю или используйте Google.' : 'Войдите по email и паролю или через Google.'}</p>
-      {supabaseConfigured ? <form className="auth-form" onSubmit={authenticate}>
+      {supabaseConfigured ? <form className="auth-form" noValidate onSubmit={authenticate}>
         <label htmlFor="login-email">Электронная почта</label>
-        <Input id="login-email" type="email" autoComplete="email" required value={loginEmail} onChange={(event) => { setLoginEmail(event.target.value); setAuthError(''); setAuthNotice(''); }} placeholder="name@example.com" disabled={authBusy} />
+        <Input id="login-email" name="email" type="email" autoComplete="email" required value={loginEmail} onChange={(event) => { setLoginEmail(event.target.value); setAuthError(''); setAuthErrorField(''); setAuthNotice(''); }} placeholder="name@example.com" disabled={authBusy} />
+        {authErrorField === 'email' && <p className="auth-feedback auth-feedback-error" role="alert">{authError}</p>}
         <label htmlFor="login-password">Пароль</label>
-        <Input id="login-password" type="password" autoComplete={authMode === 'signUp' ? 'new-password' : 'current-password'} required value={loginPassword} onChange={(event) => { setLoginPassword(event.target.value); setAuthError(''); setAuthNotice(''); }} placeholder={authMode === 'signUp' ? 'Придумайте пароль' : 'Введите пароль'} disabled={authBusy} />
-        {authError && <p className="auth-feedback auth-feedback-error" role="alert">{authError}</p>}
+        <Input id="login-password" name="password" type="password" autoComplete={authMode === 'signUp' ? 'new-password' : 'current-password'} required value={loginPassword} onChange={(event) => { setLoginPassword(event.target.value); setAuthError(''); setAuthErrorField(''); setAuthNotice(''); }} placeholder={authMode === 'signUp' ? 'Придумайте пароль' : 'Введите пароль'} disabled={authBusy} />
+        {authErrorField === 'password' && <p className="auth-feedback auth-feedback-error" role="alert">{authError}</p>}
         <Button variant="primary" type="submit" disabled={authBusy}>{authBusy ? (authMode === 'signUp' ? 'Создаём аккаунт…' : 'Входим…') : (authMode === 'signUp' ? 'Зарегистрироваться' : 'Войти')}</Button>
       </form> : <p className="auth-error" role="alert">Вход пока не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в настройки окружения приложения.</p>}
       {authNotice && <p className="auth-feedback auth-feedback-success" role="status">{authNotice}</p>}
-      {supabaseConfigured && <button className="auth-mode-toggle" type="button" disabled={authBusy} onClick={() => { setAuthMode(authMode === 'signUp' ? 'signIn' : 'signUp'); setAuthError(''); setAuthNotice(''); }}>
+      {supabaseConfigured && <button className="auth-mode-toggle" type="button" disabled={authBusy} onClick={() => { setAuthMode(authMode === 'signUp' ? 'signIn' : 'signUp'); setAuthError(''); setAuthErrorField(''); setAuthNotice(''); }}>
         <span>{authMode === 'signUp' ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'}</span> {authMode === 'signUp' ? 'Войти' : 'Зарегистрироваться'}
       </button>}
       {supabaseConfigured && <div className="auth-social">
         <div className="auth-divider" aria-hidden="true"><span>или</span></div>
         <Button variant="secondary" type="button" className="google-sign-in" disabled={authBusy} onClick={signInWithGoogle}>{authBusy ? 'Подключаем Google…' : 'Продолжить с Google'}</Button>
+        {authErrorField === 'google' && <p className="auth-feedback auth-feedback-error" role="alert">{authError}</p>}
       </div>}
       <p className="auth-note">При регистрации по email может потребоваться подтверждение почты. Первый вход через Google создаёт аккаунт автоматически.</p>
       <p className="privacy-link-wrap"><a className="privacy-link" href={`${import.meta.env.BASE_URL}privacy.html`}>Политика конфиденциальности</a></p>
