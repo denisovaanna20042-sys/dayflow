@@ -21,6 +21,12 @@ export function createAuthRepository(client) {
       return data.user;
     },
 
+    async signUp(email, password) {
+      const { data, error } = await requireAuthClient().auth.signUp({ email, password });
+      if (error) throw error;
+      return data;
+    },
+
     async signInWithGoogle(redirectTo) {
       const { data, error } = await requireAuthClient().auth.signInWithOAuth({
         provider: 'google',
