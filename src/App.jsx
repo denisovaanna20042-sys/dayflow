@@ -243,6 +243,9 @@ function App() {
     dateTasks.push(task);
     tasksByDate.set(task.date, dateTasks);
   });
+  tasksByDate.forEach((dateTasks) => {
+    dateTasks.sort((a, b) => Number(Boolean(b.isImportant)) - Number(Boolean(a.isImportant)));
+  });
 
   if (auth.loading) return <main className="app-shell auth-shell">
     <header className="topbar"><div className="brand-mark" aria-hidden="true">D</div><div><h1>DAYFLOW</h1><p>Планируй свой день</p></div></header>
