@@ -214,7 +214,7 @@ Use a consistent soft geometry: `6px` for compact task chips, `8px` for buttons,
 
 **“Мой день” panel and task list:** Use the `#F7F7F7` panel surface, a clear selected-date heading, a task count, and a restrained close control. Task rows align completion checkbox, title, importance star, edit action, and delete action without crowding. Use the importance star as the only importance control and only in this panel. Keep editing, completion, importance, and deletion controls visually distinct.
 
-**Buttons and inputs:** Primary actions use `#FF6A00` with white text; hover darkens slightly to `#E85F00`. Secondary navigation and close controls use white or transparent surfaces with gray borders or icons. Inputs use a white surface, a `#E4E4E4` border, and an orange focus border/ring. Disabled actions remain visibly inactive without losing their labels.
+**Buttons and inputs:** Primary actions use `#FF6A00` with white text; hover darkens slightly to `#E85F00`. Secondary navigation and close controls use white or transparent surfaces with gray borders or icons. Inputs use a white surface, a `#E4E4E4` border, and an orange focus border/ring. The authentication card separates email/password from Google sign-in with a thin neutral divider; the Google action uses a white surface and gray border. Disabled actions remain visibly inactive without losing their labels.
 
 **Completion control:** The checkbox may use the orange accent when checked, but completion appearance is communicated by the task's neutral-gray surface and strike-through. Completion never changes the stored importance value.
 

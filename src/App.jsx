@@ -87,6 +87,17 @@ function App() {
       setAuthBusy(false);
     }
   };
+  const signInWithGoogle = async () => {
+    if (authBusy) return;
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      await authRepository.signInWithGoogle(`${window.location.origin}${import.meta.env.BASE_URL}`);
+    } catch {
+      setAuthError('Не удалось начать вход через Google. Проверьте настройки OAuth и попробуйте ещё раз.');
+      setAuthBusy(false);
+    }
+  };
   const signOut = async () => {
     setAuthError('');
     try {
@@ -199,16 +210,18 @@ function App() {
     <section className="auth-card" aria-labelledby="auth-title">
       <span className="eyebrow">ЛИЧНЫЙ ПЛАНИРОВЩИК</span>
       <h2 id="auth-title">Вход в DAYFLOW</h2>
-      <p className="auth-description">Войдите с учётной записью DAYFLOW.</p>
+      <p className="auth-description">Войдите по email и паролю или через Google. Первый вход Google создаст аккаунт автоматически.</p>
       {supabaseConfigured ? <form className="auth-form" onSubmit={signIn}>
         <label htmlFor="login-email">Электронная почта</label>
         <Input id="login-email" type="email" autoComplete="username" required value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} placeholder="name@example.com" disabled={authBusy} />
         <label htmlFor="login-password">Пароль</label>
         <Input id="login-password" type="password" autoComplete="current-password" required value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} placeholder="Введите пароль" disabled={authBusy} />
         <Button variant="primary" type="submit" disabled={authBusy}>{authBusy ? 'Входим…' : 'Войти'}</Button>
+        <div className="auth-divider" aria-hidden="true"><span>или</span></div>
+        <Button variant="secondary" type="button" className="google-sign-in" disabled={authBusy} onClick={signInWithGoogle}>{authBusy ? 'Подключаем Google…' : 'Продолжить с Google'}</Button>
       </form> : <p className="auth-error" role="alert">Вход пока не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в настройки окружения приложения.</p>}
       {authError && <p className="auth-error" role="alert">{authError}</p>}
-      <p className="auth-note">Для проверки входа используйте тестовые аккаунты, созданные в Supabase.</p>
+      <p className="auth-note">Email-аккаунты для проверки создаются в Supabase. Google-аккаунт регистрируется при первом входе.</p>
     </section>
   </main>;
 

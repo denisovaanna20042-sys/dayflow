@@ -111,6 +111,10 @@ button { cursor: pointer; }
 .auth-form label { margin-top: 8px; color: #292929; font-size: 12px; font-weight: 600; }
 .auth-form .ui-input { height: 42px; padding: 0 12px; }
 .auth-form .ui-button-primary { margin-top: 12px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 4px 0; color: #777777; font-size: 11px; }
+.auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #E4E4E4; content: ''; }
+.auth-form .google-sign-in { min-height: 42px; border-color: #DADCE0; background: #FFFFFF; color: #292929; font-size: 12px; }
+.auth-form .google-sign-in:hover { background: #F7F7F7; }
 .auth-note { margin: 18px 0 0; color: #777777; font-size: 11px; line-height: 1.5; }
 .auth-error, .task-error { padding: 10px 12px; border: 1px solid #E8B8B3; border-radius: 8px; background: #FFF5F4; color: #8F2D25; font-size: 12px; line-height: 1.45; }
 .task-error { margin: 0 0 12px; }
