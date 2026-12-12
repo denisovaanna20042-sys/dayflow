@@ -205,7 +205,7 @@ Use a consistent soft geometry: `6px` for compact task chips, `8px` for buttons,
 
 ## Components
 
-**Sign-in and registration:** Center a white card with a fine gray border and restrained workspace shadow. Keep the heading and field labels clear, use full-width inputs and the orange primary action, and provide a compact text control to switch between sign-in and email registration. Place authentication errors directly below the password field as prominent orange-red text with a small outlined alert mark, without a colored panel; show successful email-confirmation guidance in green. Place a short account note and underlined privacy policy link below the form. On narrow screens, reduce card padding while preserving the same hierarchy.
+**Sign-in and registration:** Center a white card with a fine gray border and restrained workspace shadow. Keep the heading and field labels clear, use full-width inputs and the orange primary action, and provide a compact text control to switch between sign-in and email registration. Show authentication errors as small orange text directly below the relevant field, without an icon or colored panel; show successful email-confirmation guidance in green. Place a short account note and underlined privacy policy link below the form. On narrow screens, reduce card padding while preserving the same hierarchy.
 
 
 **Calendar header and navigation:** Show the month name and year prominently. Place “Сегодня” and previous/next month controls together. Use white or gray surfaces, fine gray borders, and orange hover/focus emphasis. The selected day has a clean orange fill and white numerals; today has a distinct orange text or outline treatment when it is not selected.
