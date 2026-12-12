@@ -205,20 +205,20 @@ Use a consistent soft geometry: `6px` for compact task chips, `8px` for buttons,
 
 ## Components
 
-**Sign-in:** Center a white card with a fine gray border and restrained workspace shadow. Keep the heading and field labels clear, use full-width inputs and the orange primary action, and place a short note below identifying that existing test accounts are provisioned in Supabase. Place a small, underlined privacy policy link below the note. Show authentication and configuration errors inline without shifting the card hierarchy. On narrow screens, reduce card padding while preserving the same hierarchy.
+**Sign-in and registration:** Center a white card with a fine gray border and restrained workspace shadow. Keep the heading and field labels clear, use full-width inputs and the orange primary action, and provide a compact text control to switch between sign-in and email registration. Place authentication errors directly below the password field as prominent orange-red text with a small outlined alert mark, without a colored panel; show successful email-confirmation guidance in green. Place a short account note and underlined privacy policy link below the form. On narrow screens, reduce card padding while preserving the same hierarchy.
 
 
 **Calendar header and navigation:** Show the month name and year prominently. Place “Сегодня” and previous/next month controls together. Use white or gray surfaces, fine gray borders, and orange hover/focus emphasis. The selected day has a clean orange fill and white numerals; today has a distinct orange text or outline treatment when it is not selected.
 
 **Calendar grid:** Weekday labels use secondary gray text. Date cells stay visually quiet with delicate separators. Task chips are compact and single-line. Normal unfinished tasks use the light orange task tokens; important unfinished tasks use `#FF6A00` with white text, without a star. Both completed states use the same gray task tokens and strike-through. The `+N ещё` indicator uses secondary gray and does not resemble a task action.
 
-**“Мой день” panel and task list:** Use the `#F7F7F7` panel surface, a clear selected-date heading, a task count, and a restrained close control. Task rows align completion checkbox, title, importance star, edit action, and delete action without crowding. Use the importance star as the only importance control and only in this panel. Keep editing, completion, importance, and deletion controls visually distinct.
+**“Мой день” panel and task list:** Use the `#F7F7F7` panel surface, a clear selected-date heading, a task count, and a restrained close control. The add-task field uses the placeholder “Название задачи” and the submit button reads “Сохранить”. The empty state stays concise and omits instructional copy beneath its title. Task rows align completion checkbox, title, importance star, edit action, and delete action without crowding. Use the importance star as the only importance control and only in this panel. Keep editing, completion, importance, and deletion controls visually distinct.
 
 **Buttons and inputs:** Primary actions use `#FF6A00` with white text; hover darkens slightly to `#E85F00`. Secondary navigation and close controls use white or transparent surfaces with gray borders or icons. Inputs use a white surface, a `#E4E4E4` border, and an orange focus border/ring. The authentication card separates email/password from Google sign-in with a thin neutral divider; the Google action uses a white surface and gray border. Disabled actions remain visibly inactive without losing their labels.
 
 **Completion control:** The checkbox may use the orange accent when checked, but completion appearance is communicated by the task's neutral-gray surface and strike-through. Completion never changes the stored importance value.
 
-**Empty state:** Keep it understated, with a small orange or gray decorative mark, a short title, and one concise supporting sentence. Do not introduce extra panels, filters, or categories.
+**Empty state:** Keep it understated, with a small orange or gray decorative mark and a short title. Do not add instructional copy beneath it or introduce extra panels, filters, or categories.
 
 **Responsive behavior:** At widths below approximately `760px`, stack the day panel below the calendar, reduce outer gutters to `16px`, reduce calendar padding, and keep the seven-column calendar usable. Below approximately `390px`, tighten control gaps and horizontal cell padding; do not hide calendar dates or task actions. Preserve touch-friendly controls and visible keyboard focus.
 

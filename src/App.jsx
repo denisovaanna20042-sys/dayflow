@@ -20,8 +20,10 @@ function App() {
   const [auth, setAuth] = useState({ loading: true, user: null });
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [authMode, setAuthMode] = useState('signIn');
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
   const [selectedDate, setSelectedDate] = useState(dateKey(today));
   const [visibleMonth, setVisibleMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [taskState, setTaskState] = useState({ ownerId: null, tasks: [] });
@@ -73,17 +75,35 @@ function App() {
     return () => { active = false; };
   }, [auth.loading, auth.user?.id]);
 
-  const signIn = async (event) => {
+  const authenticate = async (event) => {
     event.preventDefault();
     const email = loginEmail.trim();
     if (!email || !loginPassword || authBusy) return;
     setAuthBusy(true);
     setAuthError('');
+    setAuthNotice('');
     try {
-      await authRepository.signIn(email, loginPassword);
+      if (authMode === 'signUp') {
+        const result = await authRepository.signUp(email, loginPassword);
+        if (!result.session) setAuthNotice('Аккаунт создан. Проверьте почту и подтвердите адрес, чтобы войти.');
+      } else {
+        await authRepository.signIn(email, loginPassword);
+      }
       setLoginPassword('');
-    } catch {
-      setAuthError('Не удалось войти. Проверьте адрес и пароль и попробуйте ещё раз.');
+    } catch (error) {
+      if (authMode === 'signUp' && error?.code === 'email_address_not_authorized') {
+        setAuthError('Письмо не отправлено: владельцу приложения нужно настроить почтовую отправку в Supabase.');
+      } else if (authMode === 'signUp' && error?.code === 'over_email_send_rate_limit') {
+        setAuthError('Слишком много запросов на регистрацию. Попробуйте снова позже.');
+      } else if (authMode === 'signUp' && error?.code === 'weak_password') {
+        setAuthError('Придумайте более надёжный пароль и попробуйте снова.');
+      } else if (authMode === 'signIn' && error?.code === 'email_not_confirmed') {
+        setAuthError('Подтвердите адрес по ссылке из письма, затем войдите.');
+      } else if (authMode === 'signIn') {
+        setAuthError('Неверная почта или пароль. Пожалуйста, попробуйте снова.');
+      } else {
+        setAuthError('Не удалось создать аккаунт. Проверьте данные; если аккаунт уже есть, выберите «Войти».');
+      }
     } finally {
       setAuthBusy(false);
     }
@@ -92,6 +112,7 @@ function App() {
     if (authBusy) return;
     setAuthBusy(true);
     setAuthError('');
+    setAuthNotice('');
     try {
       await authRepository.signInWithGoogle(getOAuthRedirectUrl(import.meta.env.BASE_URL, window.location.href));
     } catch {
@@ -210,19 +231,25 @@ function App() {
     <header className="topbar"><div className="brand-mark" aria-hidden="true">D</div><div><h1>DAYFLOW</h1><p>Планируй свой день</p></div></header>
     <section className="auth-card" aria-labelledby="auth-title">
       <span className="eyebrow">ЛИЧНЫЙ ПЛАНИРОВЩИК</span>
-      <h2 id="auth-title">Вход в DAYFLOW</h2>
-      <p className="auth-description">Войдите по email и паролю или через Google. Первый вход Google создаст аккаунт автоматически.</p>
-      {supabaseConfigured ? <form className="auth-form" onSubmit={signIn}>
+      <h2 id="auth-title">{authMode === 'signUp' ? 'Создать аккаунт' : 'Вход в DAYFLOW'}</h2>
+      <p className="auth-description">{authMode === 'signUp' ? 'Зарегистрируйтесь по email и паролю или используйте Google.' : 'Войдите по email и паролю или через Google.'}</p>
+      {supabaseConfigured ? <form className="auth-form" onSubmit={authenticate}>
         <label htmlFor="login-email">Электронная почта</label>
-        <Input id="login-email" type="email" autoComplete="username" required value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} placeholder="name@example.com" disabled={authBusy} />
+        <Input id="login-email" type="email" autoComplete="email" required value={loginEmail} onChange={(event) => { setLoginEmail(event.target.value); setAuthError(''); setAuthNotice(''); }} placeholder="name@example.com" disabled={authBusy} />
         <label htmlFor="login-password">Пароль</label>
-        <Input id="login-password" type="password" autoComplete="current-password" required value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} placeholder="Введите пароль" disabled={authBusy} />
-        <Button variant="primary" type="submit" disabled={authBusy}>{authBusy ? 'Входим…' : 'Войти'}</Button>
+        <Input id="login-password" type="password" autoComplete={authMode === 'signUp' ? 'new-password' : 'current-password'} required value={loginPassword} onChange={(event) => { setLoginPassword(event.target.value); setAuthError(''); setAuthNotice(''); }} placeholder={authMode === 'signUp' ? 'Придумайте пароль' : 'Введите пароль'} disabled={authBusy} />
+        {authError && <p className="auth-feedback auth-feedback-error" role="alert"><span className="auth-feedback-icon" aria-hidden="true">!</span>{authError}</p>}
+        <Button variant="primary" type="submit" disabled={authBusy}>{authBusy ? (authMode === 'signUp' ? 'Создаём аккаунт…' : 'Входим…') : (authMode === 'signUp' ? 'Зарегистрироваться' : 'Войти')}</Button>
+      </form> : <p className="auth-error" role="alert">Вход пока не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в настройки окружения приложения.</p>}
+      {authNotice && <p className="auth-feedback auth-feedback-success" role="status">{authNotice}</p>}
+      {supabaseConfigured && <button className="auth-mode-toggle" type="button" disabled={authBusy} onClick={() => { setAuthMode(authMode === 'signUp' ? 'signIn' : 'signUp'); setAuthError(''); setAuthNotice(''); }}>
+        <span>{authMode === 'signUp' ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'}</span> {authMode === 'signUp' ? 'Войти' : 'Зарегистрироваться'}
+      </button>}
+      {supabaseConfigured && <div className="auth-social">
         <div className="auth-divider" aria-hidden="true"><span>или</span></div>
         <Button variant="secondary" type="button" className="google-sign-in" disabled={authBusy} onClick={signInWithGoogle}>{authBusy ? 'Подключаем Google…' : 'Продолжить с Google'}</Button>
-      </form> : <p className="auth-error" role="alert">Вход пока не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в настройки окружения приложения.</p>}
-      {authError && <p className="auth-error" role="alert">{authError}</p>}
-      <p className="auth-note">Email-аккаунты для проверки создаются в Supabase. Google-аккаунт регистрируется при первом входе.</p>
+      </div>}
+      <p className="auth-note">При регистрации по email может потребоваться подтверждение почты. Первый вход через Google создаёт аккаунт автоматически.</p>
       <p className="privacy-link-wrap"><a className="privacy-link" href={`${import.meta.env.BASE_URL}privacy.html`}>Политика конфиденциальности</a></p>
     </section>
   </main>;
@@ -254,9 +281,9 @@ function App() {
       {panelOpen && <aside className="tasks-panel">
         <div className="tasks-heading"><div className="tasks-heading-top"><Button variant="ghost" className="close-panel-button" onClick={() => setPanelOpen(false)} aria-label="Закрыть панель задач">×</Button></div><h2>{selectedLabel}</h2><p>{dayTasks.length ? `${dayTasks.length} ${dayTasks.length === 1 ? 'задача' : dayTasks.length < 5 ? 'задачи' : 'задач'}` : 'Ваш план на этот день'}</p></div>
         {taskError && <p className="task-error" role="alert">{taskError}</p>}
-        <form className="add-form" onSubmit={addTask}><Input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Добавить задачу…" aria-label="Название новой задачи" maxLength={300} disabled={tasksLoading || taskBusy} /><Button variant="primary" type="submit" disabled={!newTitle.trim() || tasksLoading || taskBusy}>Добавить</Button></form>
+        <form className="add-form" onSubmit={addTask}><Input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Название задачи" aria-label="Название задачи" maxLength={300} disabled={tasksLoading || taskBusy} /><Button variant="primary" type="submit" disabled={!newTitle.trim() || tasksLoading || taskBusy}>Сохранить</Button></form>
         <Separator className="add-separator" />
-        {tasksLoading ? <div className="empty-state" role="status">Загружаем ваши задачи…</div> : dayTasks.length === 0 ? <div className="empty-state"><span className="empty-icon">✦</span><strong>Пока нет задач</strong><p>Добавьте задачу, чтобы спланировать этот день.</p></div> : <ul className="task-list">{dayTasks.map((task) => <li className={`task-item${task.completed ? ' completed' : ''}${task.isImportant ? ' important' : ''}`} key={task.id}>
+        {tasksLoading ? <div className="empty-state" role="status">Загружаем ваши задачи…</div> : dayTasks.length === 0 ? <div className="empty-state"><span className="empty-icon">✦</span><strong>Пока нет задач</strong></div> : <ul className="task-list">{dayTasks.map((task) => <li className={`task-item${task.completed ? ' completed' : ''}${task.isImportant ? ' important' : ''}`} key={task.id}>
           <Checkbox className="complete-toggle" checked={task.completed} onChange={() => toggleCompleted(task.id)} disabled={taskBusy} aria-label={task.completed ? 'Отметить невыполненной' : 'Отметить выполненной'} />
           <button className="importance-toggle" onClick={() => toggleImportant(task.id)} disabled={taskBusy} aria-label={task.isImportant ? 'Снять отметку важности' : 'Отметить важной'} aria-pressed={Boolean(task.isImportant)} title={task.isImportant ? 'Снять отметку важности' : 'Отметить важной'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.5 2 4.1 4.5.7-3.25 3.2.77 4.5L8 11.9l-4.02 2.1.77-4.5L1.5 6.3 6 5.6 8 1.5Z" fill={task.isImportant ? 'currentColor' : 'none'}/></svg></button>
           {editingId === task.id ? <Input className="edit-input" autoFocus value={editingTitle} maxLength={300} disabled={taskBusy} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); saveEdit(task.id); } if (event.key === 'Escape') { setEditingId(null); setEditingTitle(task.title); } }} onBlur={() => { if (!taskBusy) { setEditingTitle(task.title); setEditingId(null); } }} aria-label="Редактировать задачу" /> : <span className="task-title">{task.title}</span>}
