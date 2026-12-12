@@ -28,6 +28,25 @@ test('does not accept an invalid password when the authentication service reject
   await assert.rejects(repository.signIn('a@example.test', 'wrong-password'), /Invalid login credentials/);
 });
 
+test('creates an email account through Supabase Auth', async () => {
+  const expected = { user: { id: 'auth-user-new', email: 'new@example.test' }, session: null };
+  let credentials;
+  const repository = createAuthRepository({
+    auth: { signUp: async (input) => { credentials = input; return { data: expected, error: null }; } },
+  });
+
+  assert.equal(await repository.signUp('new@example.test', 'a-strong-test-password'), expected);
+  assert.deepEqual(credentials, { email: 'new@example.test', password: 'a-strong-test-password' });
+});
+
+test('reports rejected email registration requests', async () => {
+  const repository = createAuthRepository({
+    auth: { signUp: async () => ({ data: null, error: new Error('Email address is not authorized') }) },
+  });
+
+  await assert.rejects(repository.signUp('new@example.test', 'a-strong-test-password'), /not authorized/);
+});
+
 test('starts Google OAuth with the configured application return URL', async () => {
   let request;
   const repository = createAuthRepository({
