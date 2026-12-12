@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="index,follow" />
+    <meta name="description" content="Политика конфиденциальности планировщика DAYFLOW." />
+    <title>Политика конфиденциальности — DAYFLOW</title>
+    <style>
+      :root { color-scheme: light; font-family: Arial, sans-serif; color: #292929; background: #f3f3f3; }
+      body { margin: 0; padding: 32px 16px; }
+      main { max-width: 760px; margin: 0 auto; padding: 36px; border: 1px solid #e4e4e4; border-radius: 20px; background: #fff; box-shadow: 0 12px 36px rgba(41, 41, 41, .08); }
+      h1, h2 { color: #292929; line-height: 1.25; }
+      h1 { margin: 0 0 8px; font-size: 30px; }
+      h2 { margin: 28px 0 8px; font-size: 19px; }
+      p, li { font-size: 15px; line-height: 1.65; }
+      p { margin: 8px 0; }
+      ul { padding-left: 22px; }
+      a { color: #b84b00; }
+      .date { color: #777; font-size: 13px; }
+      .back { display: inline-block; margin-bottom: 24px; }
+      @media (max-width: 600px) { body { padding: 16px 10px; } main { padding: 24px 20px; border-radius: 14px; } h1 { font-size: 25px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="./">← Вернуться в DAYFLOW</a>
+      <h1>Политика конфиденциальности DAYFLOW</h1>
+      <p class="date">Дата вступления в силу: 12 декабря 2026 года</p>
+      <p>Эта политика объясняет, какие данные обрабатывает учебный персональный планировщик DAYFLOW, для чего они нужны и как с ними связаться.</p>
+
+      <h2>Какие данные обрабатываются</h2>
+      <ul>
+        <li><strong>Данные аккаунта:</strong> адрес электронной почты и идентификатор пользователя. При входе через Google Supabase Auth также получает основные данные профиля, которые передаёт Google, например имя и фотографию профиля.</li>
+        <li><strong>Задачи:</strong> название, выбранная дата, статус выполнения и отметка важности. Каждая задача связывается с идентификатором аккаунта.</li>
+        <li><strong>Сессия входа:</strong> Supabase сохраняет данные сессии в хранилище браузера, чтобы не требовать вход после каждого обновления страницы.</li>
+      </ul>
+
+      <h2>Как используются данные</h2>
+      <p>Данные аккаунта используются для входа и определения владельца задач. Задачи используются для отображения и сохранения вашего плана. Пароль обрабатывается Supabase Auth; DAYFLOW не хранит пароль в таблице задач.</p>
+      <p>Google-вход запрашивает только базовые сведения профиля для идентификации аккаунта. DAYFLOW не получает доступ к Gmail, Google Drive, контактам или другим данным Google.</p>
+
+      <h2>Где хранятся данные и кто их обрабатывает</h2>
+      <p>Аутентификация и данные задач обрабатываются сервисом Supabase. Статические файлы приложения и этой страницы размещаются на GitHub Pages. Google обрабатывает вход через Google OAuth согласно своей политике конфиденциальности.</p>
+      <p>Доступ к строкам задач ограничен серверными политиками: пользователь может работать только с задачами, связанными с его аккаунтом. DAYFLOW не продаёт данные и не использует рекламные или поведенческие аналитические сервисы.</p>
+
+      <h2>Хранение и удаление</h2>
+      <p>Задачи хранятся, пока вы не удалите их в приложении или пока аккаунт не будет удалён оператором проекта. В приложении нет самостоятельного удаления аккаунта. Чтобы запросить удаление аккаунта и связанных с ним данных, напишите на адрес поддержки, указанный на экране согласия Google при входе в DAYFLOW.</p>
+
+      <h2>Защита данных</h2>
+      <p>Для соединений используются защищённые HTTPS-адреса. Доступ к задачам проверяется серверными правилами Supabase, а секретный ключ OAuth не включается в публичный код приложения.</p>
+
+      <h2>Сторонние политики</h2>
+      <ul>
+        <li><a href="https://supabase.com/privacy" target="_blank" rel="noreferrer">Политика конфиденциальности Supabase</a></li>
+        <li><a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Политика конфиденциальности Google</a></li>
+        <li><a href="https://docs.github.com/site-policy/privacy-policies/github-privacy-statement" target="_blank" rel="noreferrer">Заявление о конфиденциальности GitHub</a></li>
+      </ul>
+
+      <h2>Изменения и обращения</h2>
+      <p>Эта политика может обновляться вместе с приложением. Актуальная версия всегда доступна по этой ссылке. По вопросам данных и запросам на удаление используйте адрес поддержки, указанный на экране согласия Google для DAYFLOW.</p>
+    </main>
+  </body>
+</html>
