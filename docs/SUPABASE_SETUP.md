@@ -48,7 +48,8 @@
 2. Вставьте Client ID и Client Secret в поля Google provider в Supabase, затем сохраните.
 3. Убедитесь, что **Allow new users to sign up** включено. Первый успешный вход Google создаст пользователя в Supabase Auth автоматически.
 4. Для тестового режима Google Cloud добавьте адреса тестировщиков в список **Test users**. В этом режиме войти смогут только они. Для входа любых Google-пользователей переключите приложение в **In production**. Google может потребовать проверку бренда или подтверждение домена до публичного использования.
-5. Сайт DAYFLOW в Supabase URL Configuration должен оставаться указанным как Site URL, а Google callback — добавленным в Authorized redirect URIs.
+5. В Google Auth Platform → Branding укажите главную страницу `https://denisovaanna20042-sys.github.io/dayflow/` и политику конфиденциальности `https://denisovaanna20042-sys.github.io/dayflow/privacy.html`. Не загружайте логотип, если не готовы пройти проверку бренда.
+6. Сайт DAYFLOW в Supabase URL Configuration должен оставаться указанным как Site URL, а Google callback — добавленным в Authorized redirect URIs.
 
 OAuth Client Secret хранится только в Supabase. В публичной сборке передаётся кнопка входа, а не секрет: браузер вызывает `supabase.auth.signInWithOAuth({ provider: 'google' })` и возвращается на путь GitHub Pages `/dayflow/`.
 
